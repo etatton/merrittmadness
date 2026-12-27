@@ -30,6 +30,8 @@ After impact, wait for the camera to pull back. Police arrive first, followed by
 
 ## Northbound Route 15 reconstruction
 
+Run `npm test` to check the road profile, bridge openings, vehicle transforms and replay camera. See [terrain sources and regeneration](docs/terrain.md) for the USGS elevations.
+
 Start at MP 17.41 before Main Avenue. Distances follow the published milepost differences at 1,609.344 metres per mile. The game covers 3.89 miles to the last overhead crossing. Exit numbers follow the CTDOT highway log.
 
 | MP | Landmark | Player travels |

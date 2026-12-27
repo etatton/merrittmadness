@@ -1,7 +1,7 @@
 import {video} from './video.js'
 import {shareCard} from './share.js'
 import {recorder} from './replay.js'
-import {bend,lighting,texture} from './visual.js'
+import {bend,bendCamera,lighting,texture} from './visual.js'
 import {incident,total} from './incident.js'
 import {cargoNames,crushRoof,loadCargo,excuses} from './cargo.js'
 import {damageVehicle} from './vehicles.js'
@@ -9,6 +9,8 @@ import {secondary,incidentAudio,endReplay,spill} from './sound.js'
 import {record} from './board.js'
 import {sceneSound,rev,siren} from './sound.js'
 import {below,crossings,origin,mile,X,Z,angle} from './course.js'
+import {elevation,pitch} from './terrain.js'
+import {bankColumns,ground,roadPoint} from './parkway.js'
 import * as T from 'three'
 import {batch,makeVehicle,shadow,animateVehicle} from './vehicles.js'
 import {start,move} from './physics.js'
@@ -26,7 +28,7 @@ function label(g,str,x,y,z,w,h,bg,fg,rot=0){
  let c=document.createElement('canvas');c.width=768;c.height=192;let d=c.getContext('2d');d.fillStyle=bg;d.fillRect(0,0,768,192);d.fillStyle=fg;d.font='1000 164px Arial';d.textAlign='center';d.fillText(str,384,153,724)
  let map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;let m=new T.Mesh(new T.PlaneGeometry(w,h),new T.MeshBasicMaterial({map}));m.position.set(x,y,z);m.rotation.y=rot;g.add(m);return m
 }
-function anchor(g,s,x=0){g.position.set(X(s,x),0,Z(s,x));g.rotation.y=angle(s)}
+function anchor(g,s,x=0){g.position.set(...roadPoint(s,x));g.rotation.set(pitch(s),angle(s),0,'YXZ')}
 function place(g,s,x=0){g.position.set(x,0,-s);g.rotation.y=0}
 function finish(b,g){b.build(g,{})}
 const cube=new T.BoxGeometry,materials=new Map
@@ -77,7 +79,7 @@ function rampPiece(r){
  let b=batch(true),g=group()
  for(let j=0;j<52;j++){
  let d=j*r.span/52,e=(j+1)*r.span/52
- const pt=(u,x,h)=>{let [s,v]=rampPoint(r,u,x);return [X(s,v),h,Z(s,v)]}
+ const pt=(u,x,h)=>{let [s,v]=rampPoint(r,u,x);return roadPoint(s,v,h)}
  function band(x,y,h,c){b.face(c,[pt(d,x,h),pt(d,y,h),pt(e,y,h),pt(e,x,h)])}
  band(-2.22,2.22,.022,0x454952)
  band(1.72,1.86,.04,white);band(-1.86,-1.72,.04,white)
@@ -95,24 +97,35 @@ import {model,metal} from './mesh.js'
 const dummy=new T.Object3D,leaves=new T.MeshLambertMaterial({vertexColors:true})
 for(let start=-120;start<6640;start+=180){
  let forest=group(),b=batch(true)
+ // Adjacent strips and forest chunks share their boundary samples.
+ const section=s=>bankColumns.map(x=>[X(s,x),ground(s,x),Z(s,x)])
+ let near=section(start)
  for(let s=start;s<start+180;s+=3){
  const edge=u=>4.66+1.5*T.MathUtils.smoothstep(nearDist(u),10,95)
  function strip(x,w,y,c,end=x,width=w){
-  const pt=(u,v)=>[X(u,v),y,Z(u,v)]
+  const pt=(u,v)=>roadPoint(u,v,y)
   b.face(c,[pt(s,x-w/2),pt(s,x+w/2),pt(s+3,end+width/2),pt(s+3,end-width/2)])
  }
  const lower=below.find(c=>Math.abs(s+1.5-c.s)<c.width/2)
- strip(-5,380,-6,0x687344)
- if(!lower)strip(-5,380,-.08,0x657634)
- else{
-  for(let end of [s,s+3])if(Math.abs(end-lower.s)>=lower.width/2-1.5)b.rod(0x67634d,[X(end,-75),-3,Z(end,-75)],[X(end,65),-3,Z(end,65)],3,3,4)
-  strip(-5,140,-5.8,[728,721,3218].includes(lower.id)?0x357c9b:0x45484a)
+ const far=section(s+3)
+ for(let j=1;j<near.length;j++){
+  const slope=Math.abs(near[j][1]-near[j-1][1])/(bankColumns[j]-bankColumns[j-1])
+  const soil=slope>.52?0x80735d:Math.abs(bankColumns[j]+4.7)<33?0x657634:0x505f30
+  b.face(soil,[near[j-1],near[j],far[j],far[j-1]])
+ }
+ near=far
+ if(lower){
+  for(let end of [s,s+3])if(Math.abs(end-lower.s)>=lower.width/2-1.5)b.rod(0x67634d,roadPoint(end,-75,-3),roadPoint(end,65,-3),3,3,4)
+  // Water and the cross streets stay level under a graded deck.
+  const under=(u,x)=>[X(u,x),elevation(lower.s)-5.8,Z(u,x)]
+  b.face([728,721,3218].includes(lower.id)?0x357c9b:0x45484a,
+    [under(s,-75),under(s,65),under(s+3,65),under(s+3,-75)])
   strip(-4.7,22,-.12,0x77766a)
   for(let x of [-15.1,5.7]){
    if(ramps.some(r=>(x<0?-1:1)===r.k&&Math.abs(s-r.s)<43))continue
-   b.rod(0xbeb5a4,[X(s,x),.36,Z(s,x)],[X(s+3,x),.36,Z(s+3,x)],.42,.42,4)
-   b.box(0xd1c5b2,X(s,x),.7,Z(s,x),.42,1.4,.48)
-   b.rod(0x4e5558,[X(s,x),1.24,Z(s,x)],[X(s+3,x),1.24,Z(s+3,x)],.066,.066,5)
+   b.rod(0xbeb5a4,roadPoint(s,x,.36),roadPoint(s+3,x,.36),.42,.42,4)
+   b.box(0xd1c5b2,...roadPoint(s,x,.7),.42,1.4,.48)
+   b.rod(0x4e5558,roadPoint(s,x,1.24),roadPoint(s+3,x,1.24),.066,.066,5)
   }
  }
  for(let k of [-1,1]){
@@ -135,21 +148,27 @@ for(let start=-120;start<6640;start+=180){
  strip(u+k*.31,.66,-.031,0x776043,v+k*.31,.66)
  if(s%6===0&&!gatesNear(s)&&!ramps.some(r=>r.k===k&&Math.abs(r.s-s)<66)){
  const x1=u+k*(2.3+sin(s*.29)),y=.62+.34*sin(s*.65)
- b.oval(s%12===0?0x596728:0x78802c,X(s,x1),.18,Z(s,x1),1.1,y,2.7,'trim',5)
+ b.oval(s%12===0?0x596728:0x78802c,X(s,x1),ground(s,x1)+.26,Z(s,x1),1.1,y,2.7,'trim',5)
  }
- b.box(0x655447,X(s,u),.38,Z(s,u),.19,.76,.22)
- b.rod(0x967653,[X(s,u),.64,Z(s,u)],[X(s+3,v),.64,Z(s+3,v)],.136,.136,5)
- if(s%12===0)b.box(white,X(s,u),.79,Z(s,u),.09,.14,.09)
+ b.box(0x655447,...roadPoint(s,u,.38),.19,.76,.22)
+ b.rod(0x967653,roadPoint(s,u,.64),roadPoint(s+3,v,.64),.136,.136,5)
+ if(s%12===0)b.box(white,...roadPoint(s,u,.79),.09,.14,.09)
  }
- b.rod(0x787566,[X(s,-4.7),.37,Z(s,-4.7)],[X(s+3,-4.7),.37,Z(s+3,-4.7)],.43,.43,4)
+ b.rod(0x787566,roadPoint(s,-4.7,.37),roadPoint(s+3,-4.7,.37),.43,.43,4)
  }
  finish(b,forest);texture(forest);forest.children.forEach(m=>m.castShadow=false)
  const trees=new T.InstancedMesh(model(start%360===60?'oak1':'oak0'),leaves,128)
  for(let i=0;i<128;i++){
  let s=start+rand()*180,offset=(i%2?0:-9.4)+(i%2?1:-1)*((s>1020&&s<1165||gatesNear(s)?30:gatesNear(s+29)?20:10)+rand()**2*26),h=4+rand()*10,w=1.8+rand()*3
- if(ramps.some(r=>Math.sign(offset)===r.k&&Math.abs(s-r.s)<36||Math.sign(offset)===r.k&&r.path.some((v,j)=>j%4===0&&Math.hypot(s-v.x,offset-(r.k>0?0:-9.4)-r.k*v.y)<8))||below.some(c=>Math.abs(s-c.s)<c.width/2+3))offset+=offset>0?125:-125
+ // Keep the tree count and random sequence stable. Put displaced trees
+ // on the next clear bank beyond the ramp or the water.
+ const side=Math.sign(offset),mid=side>0?0:-9.4
+ const blocked=()=>ramps.some(r=>side===r.k&&r.path.some((v,j)=>j%4===0&&Math.hypot(s-v.x,offset-mid-side*v.y)<8))
+ if(below.some(c=>Math.abs(s-c.s)<c.width/2+3))offset+=side*92
+ else if(ramps.some(r=>side===r.k&&Math.abs(s-r.s)<36))offset+=side*(28+i%31)
+ while(Math.abs(offset)<144&&blocked())offset+=side*18
  let x=X(s,offset),z=Z(s,offset)
- dummy.position.set(x,-.12,z);dummy.scale.set(7+w,5+h,7+w);dummy.rotation.y=rand()*6;dummy.updateMatrix()
+ dummy.position.set(x,ground(s,offset)-.26,z);dummy.scale.set(7+w,5+h,7+w);dummy.rotation.y=rand()*6;dummy.updateMatrix()
  trees.setMatrixAt(i,dummy.matrix);trees.setColorAt(i,new T.Color(pick([0xc54a1d,0xb73b13,0xe58a19,0xd8a621,0x436632,0x657236,0x9f4f1e])))
  }
  trees.castShadow=true;scene.add(trees)
@@ -224,9 +243,13 @@ function bridge({s,name,id},i){
  return {g,stones,s,center,name,id,height}
 }
 let gates=crossings.map(bridge)
+function signPost(g,s,x,dx,top,w,d,color){
+ const foot=Math.min(-.25,ground(s,x+dx)-elevation(s)-.25)
+ block(g,color,dx,(top+foot)/2,0,w,top-foot,d)
+}
 function sign(s,title,sub,x=8.2){
  let g=group();anchor(g,s,x)
- for(let k of [-1,1])block(g,gray,k*1.24,1.42,0,.11,2.84,.11)
+ for(let k of [-1,1])signPost(g,s,x,k*1.24,2.84,.11,.11,gray)
  block(g,white,0,3,0,4.18,1.82,.12)
  label(g,title,0,3.4,.07,4.06,.91,'#006349','white')
  label(g,sub,0,2.53,.07,4.06,.83,'#006349','white')
@@ -238,7 +261,7 @@ function warning(s,title,subtitle,first=false){
  let g=group();anchor(g,s,first?0:7.96)
  const w=first?9.4:4.4,y=first?6.35:3.15
  for(let k of [-1,1]){
- block(g,0x7d8585,k*(w/2-.15),y*.5,0,.18,y,.19)
+ signPost(g,s,first?0:7.96,k*(w/2-.15),y,.18,.19,0x7d8585)
  let lamp=new T.Mesh(new T.SphereGeometry(first?.54:.265,14,8),new T.MeshBasicMaterial({color:amber}))
  lamp.position.set(k*(w/2-.4),y+1.4,.23)
  g.add(lamp);warnings.push(lamp)
@@ -785,9 +808,7 @@ function render(){
  for(let gate of gates)gate.g.visible=gate.s>p.s-1
  }}
  const focusS=mode==='menu'?1100:mode==='replay'?film.station:p.s
- const {x:cx,z:cz}=cam.position,ca=angle(focusS)
- cam.position.x=X(focusS,cx)+(cz+focusS)*sin(ca);cam.position.z=Z(focusS,cx)+(cz+focusS)*cos(ca)
- cam.quaternion.premultiply(new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),ca))
+ bendCamera(cam,focusS)
  const dynamic=[rig.g,...units,...cars.map(c=>c.body),...following.map(c=>c.body),...particles.map(a=>a.m)]
  for(const m of dynamic)if(m.visible&&m.parent===scene)bend(m)
  illuminate(cam,focusS+(mode==='drive'?17:0))
