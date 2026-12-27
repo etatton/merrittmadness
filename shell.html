@@ -1,0 +1,139 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><title>Merritt Mayhem | ET3 Media</title>
+<style>
+@font-face{font-family:Road;src:url(data:font/woff2;base64,FONTDATA)}
+*{box-sizing:border-box;touch-action:none;user-select:none}
+body{margin:0;background:#10211b;color:white;font:700 15px Arial;overflow:hidden}
+canvas,#menu,#hud,#pauseScreen,#result{position:fixed;inset:0}
+#menu{display:flex;flex-direction:column;align-items:center;justify-content:space-between;text-align:center;background:linear-gradient(#07181992,transparent 31%,transparent 60%,#071418ea 90%)}
+header{padding-top:max(3vh,env(safe-area-inset-top));filter:drop-shadow(0 3px 3px #0006)}
+small,#next{font: bold 13px monospace;letter-spacing:2px}
+h1,h2,button,#mph,#cost{font:normal 26px Road;margin:0;line-height:1;text-transform:uppercase}
+h1{font-size:min(12vw,11vh);text-shadow:0 .05em #112921;transform:skewX(-8deg);letter-spacing:-.025em}
+em,#cost,#num{font-style:normal;color:#ffca39}
+footer{padding:0 12px max(3.5vh,env(safe-area-inset-bottom));width:min(100%,540px)}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px}
+button{color:white;background:#102525de;border:1px solid #ffffff70;border-radius:9px;min-width:48px;padding:11px 16px;cursor:pointer;box-shadow:0 3px #07151277}
+button:active{transform:translateY(2px);background:#56816b}
+.primary{background:#ffca39;color:#14201b;border-color:#ffe395;flex:1}
+#run{width:100%}
+h2{font-size:clamp(32px,5vh,56px)}
+p{margin:9px auto 16px;font-size:14px;line-height:1.4;text-shadow:0 1px 5px black}
+#hud{display:none;padding:max(14px,env(safe-area-inset-top)) 3vw;pointer-events:none;background:linear-gradient(#0007,transparent 22%)}
+#hud button{pointer-events:auto}
+body[data-mode=drive] #hud{display:block}
+body:not([data-mode=menu]) #menu,[hidden]{display:none!important}
+#mph{font-size:40px}
+#meter{position:absolute;top:14px;left:50%;transform:translateX(-50%);width:min(58%,380px);text-align:center;background:#07221fea;border:2px solid white;padding:9px 6px;border-radius:9px}
+#next{letter-spacing:0;font-size:clamp(10px,2.7vw,14px)}
+#track{height:8px;background:linear-gradient(90deg,#99aaa9 48%,#4eff80 48% 52%,#99aaa9 52%);position:relative;margin:12px}
+#marker{position:absolute;width:5px;height:18px;top:-5px;background:white;box-shadow:0 0 4px black;transform:translateX(-50%)}
+#guide{font:bold 14px monospace}
+#controls{position:absolute;bottom:max(20px,env(safe-area-inset-bottom));left:3vw;right:3vw}
+#controls button{height:clamp(52px,10vh,82px);width:min(19vw,100px);padding:0;font-size:23px}
+#result,#pauseScreen{inset:auto 0 0;text-align:center;background:linear-gradient(transparent,#071512ef 30%);padding:45px 10px max(18px,env(safe-area-inset-bottom))}
+#result .row,#pauseScreen .row{max-width:510px;margin:12px auto 0}
+#result button{font-size:21px;padding:12px}
+#pauseScreen{inset:0;padding-top:35vh}
+[data-mode=won] #inspect{display:none}
+@media(max-height:550px){header{padding-top:5px}footer{padding-bottom:8px}p{margin:4px auto;font-size:12px}#menu footer{display:grid;grid-template-columns:1fr 1fr;gap:5px;width:95%;align-items:center}#info{grid-column:1/-1;grid-row:2}#result{padding-top:20px}#result h2{font-size:25px}#cost{font-size:18px}#meter{top:4px;padding:4px}}
+#sound{position:fixed;z-index:5;right:3vw;top:max(70px,calc(env(safe-area-inset-top) + 60px));min-width:0;font: bold 10px Arial;padding:9px 5px}body[data-mode=menu] #sound{top:21vh}body[data-mode=crash] #sound,body[data-mode=won] #sound{top:max(14px,env(safe-area-inset-top))}@font-face{font-family:Speed;src:url(data:font/woff2;base64,SPEEDDATA)}
+:root{--gold:#ffcd36}
+#menu{background:linear-gradient(90deg,#030b1ed9,transparent 62%),linear-gradient(0deg,#030a1cda,transparent 43%,#09132788)}
+header{position:absolute;top:23%;left:5vw;text-align:left;padding:0}
+#brand{width:clamp(78px,9vw,138px);position:absolute;top:4vh;left:5vw}
+header small{display:flex;align-items:center;color:var(--gold);font:bold clamp(10px,1.1vw,16px) Arial;letter-spacing:.18em;gap:.7em}
+header small:after{content:'';background:currentColor;width:4em;height:2px}
+h1{font-family:Speed;font-size:min(9.4vw,15vh);margin:.105em 0 .18em -.013em;line-height:.79;transform:skew(-5deg);text-shadow:0 .04em #090e1ccc,0 6px 26px #03091755}
+h1 span{display:block;color:var(--gold)}
+h1 i{display:inline-block;width:.37em;height:.69em;background:repeating-linear-gradient(90deg,#fff 0 .076em,transparent .077em .14em);transform:skew(-13deg);margin-left:.1em}
+header b{font:700 clamp(11px,1.15vw,16px) Arial;letter-spacing:.04em}
+header b strong{color:var(--gold);padding-left:.65em}
+footer{position:absolute;bottom:0;width:min(95vw,555px)}
+#model{font-family:Speed}
+body[data-mode=menu] #sound,#rank{position:fixed;top:max(4vh,env(safe-area-inset-top));right:4vw;font:16px Road;border-radius:6px;background:#091123da;min-height:40px;padding:8px 12px}
+#rank{right:calc(4vw + 103px)}
+#board{color:white;background:#08142af7;border:1px solid #9eb1c460;border-radius:14px;width:min(94vw,450px);padding:22px;max-height:90dvh;touch-action:pan-y}
+#board *{touch-action:pan-y}
+#board::backdrop{background:#010512b8}
+#board h2{font:32px Speed}
+#board ol{padding:0;counter-reset:places}
+#board li{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff26}
+#board li:before{counter-increment:places;content:counter(places);color:#a5bad1;width:17px}
+#board li strong{margin-left:auto;color:var(--gold)}
+#board li span{font-size:12px;color:#b3c8dd}
+#board input{width:98px;background:white;color:black;font:22px Road;border-radius:6px;padding:8px;text-transform:uppercase;user-select:text}
+#board button,#post{font-size:18px}
+#post{padding:8px 13px;margin-top:7px}
+#status{font-size:13px;color:#d9e6fa}
+@media(max-aspect-ratio: 1.12){
+ #menu{background:linear-gradient(#06122cd9,transparent 41%,transparent 58%,#040b20f5 97%)}
+ header{top:14%;left:6vw}
+ h1{font-size:min(16vw,9.2vh)}
+ #brand{width:min(21vw,12vh)}
+ header small,header b{font-size:min(3vw,1.7vh)}
+}
+@media(max-height:550px) and (min-aspect-ratio:1.12){
+ #brand{top:2vh;width:13vh}header{top:22%;left:4vw}h1{font-size:13vh}
+ #menu footer{bottom:1vh}#menu footer button{font-size:20px;padding:8px}
+ #menu footer h2{font-size:25px}
+ #result{padding:0 8px 5px}#result .row{margin-top:3px}#result button{padding:7px;font-size:16px}#post{position:absolute;right:3%;top:8px}
+}
+#excuse{position:fixed;top:max(12px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);font:italic bold clamp(15px,3.9vw,21px)/1.2 Arial;max-width:535px;width:74%;border-radius:12px;background:#071525ea;color:#fff;padding:11px;box-shadow:0 3px 14px #0004}
+#excuse:empty,#counts:empty{display:none}
+#counts{font:700 13px Arial;color:#ffdc80;margin:5px 0}
+#result{padding-top:18px;background:linear-gradient(transparent,#071523ef 18%)}
+#result h2{font-size:clamp(24px,6.8vw,38px)}
+#report{margin:4px auto;font-size:13px}
+#dispatch{font-size:10px;letter-spacing:1px}
+#cost{font-size:clamp(23px,6.2vw,32px)}
+#result #post{font-size:18px;padding:7px 16px}
+#result .row{margin-top:8px}
+@media(max-width:585px){#excuse{width:72%;left:40%}body[data-mode=crash] #sound{top:14px}#result .row button{font-size:18px}}
+@media(max-height:550px){#result{padding:6px 10px;background:linear-gradient(transparent,#071523e8 25%)}#result h2{font-size:21px}#counts,#report{font-size:11px;margin:2px 0}#cost{font-size:20px}#result #post{top:auto;bottom:48px;right:2%;font-size:15px;padding:7px}#excuse{font-size:14px;padding:6px}#result .row{margin-top:3px}}
+#result #replay{font-size:18px;color:#ffca39;border-color:#ffca39;padding:7px 16px}
+#reel{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:min(100%,600px);padding:24px 10px max(14px,env(safe-area-inset-bottom));background:linear-gradient(transparent,#071622ef 30%);text-align:center}
+#reel .row{gap:6px}#reel button{font-size:clamp(15px,4vw,20px);padding:12px 7px;flex:1}#reel #lens{flex:1.8}
+#timeline{width:100%;height:26px;accent-color:#ffca39;cursor:pointer;margin:4px 0}
+#reel small{color:#ffca39}#timecode{font:700 14px monospace}
+body[data-mode=replay] #sound{top:max(12px,env(safe-area-inset-top))}
+@media(max-height:550px){#result #replay{position:absolute;left:2%;bottom:48px;font-size:15px;padding:7px}}
+#result #share{font-size:18px;padding:7px 13px;color:#ffcd42}
+#result:has(#replay[hidden]) #share{display:none}
+#reel #frameShare{padding:6px 7px;font-size:16px;flex:none;color:#ffcf45}
+#reel small{letter-spacing:1px;font-size:12px}
+#social{width:min(94vw,440px);max-height:96dvh;box-sizing:border-box;background:#08142a;color:white;border:1px solid #73879e;border-radius:15px;padding:13px;touch-action:pan-y}
+#social::backdrop{background:#040a16da}
+#social *{touch-action:pan-y}
+#social h2{font-size:26px}#social .row{gap:5px}
+#social button{font-size:18px;padding:10px 9px}
+#card{display:block;max-width:100%;height:auto;max-height:54dvh;margin:9px auto;border-radius:7px}
+#card[hidden]{display:none!important}
+#caption{display:block;resize:none;width:100%;height:68px;font:14px Arial;padding:6px;user-select:text;background:#121f37;color:white;border:1px solid #34445d;border-radius:7px}
+#shareStatus{font-size:12px;color:#bbd2f1;margin:7px 0}
+@media(max-height:510px){#card{float:left;max-width:38%;margin:8px 10px 0 0}#caption{width:58%;margin-top:8px}#social .row{flex-wrap:wrap}#social button{font-size:15px;padding:8px 6px}}
+@media(max-width:370px){#result #replay,#result #post,#result #share{padding:7px 8px;font-size:16px}#reel small{font-size:10px;letter-spacing:0}}
+#citation{display:inline-block;background:#ffda7a;color:#301d11;border-radius:3px;padding:4px 9px;font:bold 12px monospace;transform:rotate(-1deg);margin:3px 0}
+@media(max-height:550px){#citation{font-size:10px;margin:0;padding:2px}}
+#moviePreview{display:block;margin:8px auto;max-width:100%;height:min(52dvh,530px);aspect-ratio:9/16;background:black;border-radius:8px}
+#social #makeVideo{color:#ffcc39;border-color:#ffcc39}
+#social .row:last-child{display:flex;flex-wrap:wrap;justify-content:center}
+#social .row:last-child button{font-size:clamp(14px,4.2vw,17px);padding:11px 6px}
+#social:has(#moviePreview:not([hidden])) #card{display:none!important}
+@media(max-height:510px){#moviePreview{float:left;margin-right:12px;height:74dvh}}
+</style>
+<button id=sound aria-label="Game audio">SOUND ON</button><canvas id=view></canvas>
+<section id=menu><img id=brand alt="ET3 Media" src="data:image/png;base64,ET3BRAND"><button id=rank>Leaderboard</button><header><small>⌖ NORWALK → WESTPORT, CT</small><h1>MERRITT<span>MAYHEM<i></i></span></h1><b>CT 15 NORTH <strong>3.89 MI</strong></b></header>
+<footer><div class=row><button id=prev aria-label="Previous truck">❮</button><div><small id=num></small><h2 id=model></h2></div><button id=nextRig aria-label="Next truck">❯</button></div><p id=info></p><button class=primary id=run>ROLL AT 60 MPH &nbsp; ▶</button></footer></section>
+<section id=hud><div class=row><div><div id=mph>60</div>MPH</div><button id=pause>Ⅱ</button></div><div id=meter><small id=progress style="font-size:10px;letter-spacing:1px"></small><div id=next></div></div>
+<div class=row id=controls><div class=row><button data-key=left>◀</button><button data-key=right>▶</button></div><div class=row><button data-key=down>BRAKE</button><button data-key=up class=primary>GAS</button></div></div></section>
+<section id=pauseScreen hidden><h2>PAUSED</h2><p>Tap to steer. Use arrows or WASD on a keyboard.<br>Hold Shift for fine steering. Cruise returns to 60 mph.</p><div class=row><button id=quit>Menu</button><button id=resume class=primary>Resume</button></div></section>
+<section id=result hidden><div id=excuse></div><small id=dispatch></small><h2 id=headline></h2><p id=report></p><div id=counts></div><div id=citation hidden></div><div id=cost></div><button id=replay hidden>▶ Replay</button> <button id=share>Share ↗</button> <button id=post>Post score</button><div class=row><button id=garage>Menu</button><button id=inspect>Rotate ↻</button><button id=again class=primary>Retry</button></div></section>
+<section id=reel hidden><div class=row><small>INSTANT REPLAY</small><button id=frameShare>Share frame ↗</button><span id=timecode></span></div>
+<input type=range min=0 step=0.1 id=timeline aria-label="Replay time">
+<div class=row><button id=playback>Pause</button><button id=speed>0.5×</button><button id=lens>Auto ↻</button><button id=done class=primary>Done</button></div></section>
+<dialog id=social aria-label="Share wreck"><div class=row><h2>Share wreck</h2><button id=cancelShare>Close</button></div>
+<video id=moviePreview hidden playsinline controls loop></video><img id=card hidden alt="Merritt Mayhem wreck score card">
+<textarea id=caption readonly aria-label="Post caption"></textarea><p role=status id=shareStatus></p>
+<div class=row><button id=makeVideo>Make video</button><button id=saveImage>Save image</button><button id=copyCaption>Copy caption</button><button class=primary id=native>Share ↗</button></div></dialog>
+<dialog id=board aria-label="Damage leaderboard"><div class=row><h2>Most damage</h2><button id=close>Close</button></div><form id=send hidden><p>Post your initials and damage total publicly.</p><div class=row><input id=initials aria-label="Initials" maxlength=3 required pattern="[A-Za-z0-9]{1,3}" autocomplete=off placeholder="ABC"><button id=publish class=primary>Post score</button></div></form><p id=status role=status></p><ol id=scores></ol></dialog>
+<script>BUNDLE</script></html>

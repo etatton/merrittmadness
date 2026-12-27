@@ -1,0 +1,1 @@
+CREATE TABLE IF NOT EXISTS scores (id TEXT PRIMARY KEY, name TEXT NOT NULL, truck INTEGER NOT NULL, points INTEGER NOT NULL, created INTEGER DEFAULT (unixepoch())); CREATE INDEX IF NOT EXISTS top_scores ON scores(points DESC, created);

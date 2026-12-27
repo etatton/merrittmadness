@@ -1,0 +1,9 @@
+
+node_modules/
+bundle.js
+.env
+.env.*
+.dev.vars
+.wrangler/
+*.sqlite*
+.DS_Store
