@@ -22,11 +22,19 @@ Share opens a 1080 × 1350 JPEG preview with the impact, damage and excuse. Rota
 
 ## Build
 
-Use Node 24, npm, Bash and Python 3. Run npm install then npm run build. The HTML includes Three.js and Barlow Condensed. LICENSES.txt contains their notices.
+Use Node 24, npm, Bash and Python 3. Run `npm ci` then `npm run build`. The HTML includes Three.js and Barlow Condensed. LICENSES.txt contains their notices.
 
 The source includes ET3 Media Route 7 Racer's vehicles.js and fleet-bodies.js. physics.js adapts the powertrain, cornering and tire calculations from sim.js and bike-physics.js. The big rigs use a simplified single chassis. Debris follows ballistic paths with ground bounce, without full rigid-body collisions. The SOUND button toggles recorded diesel, impact and emergency response effects. Sound starts on a user gesture and the browser saves the mute preference.
 
 After impact, wait for the camera to pull back. Police arrive first, followed by EMS and Engine 7. The response uses Route 7 Racer’s police and ambulance models and adapts its timed braking and parking sequence. Responders are visual only.
+
+## Cloudflare deployment
+
+Run `npm ci` and `npm run build:release` from the repository root. The release command runs the tests, rebuilds the game and checks that the current terrain is embedded. Only `dist/index.html` is published. The `merritt-scores` Worker and its D1 database have a separate deployment.
+
+To enable automatic releases, open the existing Worker for [merritt.et3.media](https://merritt.et3.media/) in **Workers & Pages → Settings → Builds**. Connect `etatton/merrittmadness` and select `main` as the production branch. Use the repository root, disable non-production builds and leave the build command blank. Set the deploy command to `npx wrangler@4.177.0 deploy --name <worker-name>`, replacing `<worker-name>` with the exact name shown on that Worker. Wrangler runs the release command from `wrangler.jsonc`. Keep the existing custom domain in Cloudflare.
+
+For a local rehearsal, run `npx wrangler@4.177.0 deploy --dry-run --name merritt-local-test`. After the production build succeeds, run `npm run verify:live` from a release build of the same commit to compare the public game with the staged file.
 
 ## Northbound Route 15 reconstruction
 
@@ -55,7 +63,7 @@ Rebuild the supplied mesh data with blender -b -t 2 -P art/models.py using Blend
 
 The leaderboard Worker uses a D1 binding named DB. See leaderboard/schema.sql and leaderboard/worker.js. Run node leaderboard/test.mjs for isolated SQLite checks. The tractor randomizes boxes, oranges, chickens, medical supplies or giant rubber ducks each run. Upper-deck cars deform at the bridge. Following and oncoming traffic can change lanes, steer toward the road edge, brake or crash. Rotate cycles through the queue, cargo, truck and southbound lanes. SB is the southbound subset of the total. One of 16 driver remarks accompanies each wreck.
 
-The leaderboard locks the result 8.5 simulation seconds after impact. The truck base plus $1,200 per missing stone scales with the square of impact speed relative to 27 m/s, then with clearance at the lower of the two truck edges (1 plus the difference below 160 inches divided by 95). For traffic impacts the base is $5,000 plus 35 times the squared truck speed, $18,500 for the initial vehicle, 150 times the squared difference in speeds and 12 times the squared other vehicle speed (all in m/s). Guardrails only incur the base and truck term. Each additional crashing driver adds $18,500 for debris or truck contact or $12,500 for a secondary car collision, once per driver. The server recalculates damage rounded to $100, with support for older clients. It cannot independently authenticate a gameplay session. Local fallback is device-only. Use index.html from the built HTML for static hosting. Only upload the HTML to the game Worker.
+The leaderboard locks the result 8.5 simulation seconds after impact. The truck base plus $1,200 per missing stone scales with the square of impact speed relative to 27 m/s, then with clearance at the lower of the two truck edges (1 plus the difference below 160 inches divided by 95). For traffic impacts the base is $5,000 plus 35 times the squared truck speed, $18,500 for the initial vehicle, 150 times the squared difference in speeds and 12 times the squared other vehicle speed (all in m/s). Guardrails only incur the base and truck term. Each additional crashing driver adds $18,500 for debris or truck contact or $12,500 for a secondary car collision, once per driver. The server recalculates damage rounded to $100, with support for older clients. It cannot independently authenticate a gameplay session. Local fallback is device-only.
 
 ### References
 

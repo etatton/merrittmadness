@@ -1,0 +1,8 @@
+{
+  // Use the Worker selected in Cloudflare Builds. Leave domain routing in the dashboard.
+  "compatibility_date": "2026-06-01",
+  "build": { "command": "npm run build:release" },
+  "assets": { "directory": "./dist" },
+  "workers_dev": false,
+  "preview_urls": false
+}
