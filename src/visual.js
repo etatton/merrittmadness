@@ -1,11 +1,22 @@
 import * as T from 'three'
 import {X,Z,angle} from './course.js'
+import {elevation,pitch} from './terrain.js'
 // Dynamic objects retain local road coordinates for replay and collisions.
 // Bend just their render matrices around the centreline.
-const up=new T.Vector3(0,1,0),q=new T.Quaternion(),pos=new T.Vector3()
+const angles=new T.Euler(0,0,0,'YXZ'),q=new T.Quaternion(),pos=new T.Vector3()
+const orientation=s=>q.setFromEuler(angles.set(pitch(s),angle(s),0))
+
+// Menu, chase, incident and replay lenses all start in a local flat frame.
+// Tilt both the eye and its view about the same point on the graded road.
+export function bendCamera(cam,s){
+ const turn=orientation(s)
+ cam.position.z+=s
+ cam.position.applyQuaternion(turn).add(pos.set(X(s),elevation(s),Z(s)))
+ cam.quaternion.premultiply(turn)
+}
 export function bend(o){
  const {x,y,z}=o.position,s=-z
- pos.set(X(s,x),y,Z(s,x));q.setFromAxisAngle(up,angle(s)).multiply(o.quaternion)
+ pos.set(X(s,x),elevation(s)+y,Z(s,x));orientation(s).multiply(o.quaternion)
  o.matrixAutoUpdate=false;o.matrix.compose(pos,q,o.scale);o.matrixWorldNeedsUpdate=true
 }
 export function lighting(scene,r,sun){
@@ -29,7 +40,7 @@ export function lighting(scene,r,sun){
  scene.add(sun.target)
  return (cam,s)=>{
  sky.position.copy(cam.position)
- sun.target.position.set(X(s),0,Z(s));sun.position.copy(sun.target.position).add(new T.Vector3(-43,61,-32))
+ sun.target.position.set(X(s),elevation(s),Z(s));sun.position.copy(sun.target.position).add(new T.Vector3(-43,61,-32))
  }
 }
 let grain

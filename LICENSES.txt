@@ -112,3 +112,6 @@ INCLUDING ANY GENERAL, SPECIAL, INDIRECT, INCIDENTAL, OR CONSEQUENTIAL
 DAMAGES, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF THE USE OR INABILITY TO USE THE FONT SOFTWARE OR FROM
 OTHER DEALINGS IN THE FONT SOFTWARE.
+
+
+Terrain derived from the U.S. Geological Survey 3D Elevation Program, 1 m DEM, CT_Statewide_C16 (2021) and U.S. Census Bureau TIGER/Line Roads (2024). The game uses modified public domain data. The road and its clearances are approximations for play.
